@@ -19,7 +19,7 @@ application {
 
 dependencies {
     implementation(platform("io.netty:netty-bom:4.2.17.Final"))
-    implementation(platform("com.fasterxml.jackson:jackson-bom:2.18.9"))
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.18.11"))
     implementation("io.ktor:ktor-server-core-jvm")
     implementation("io.ktor:ktor-server-netty-jvm")
     implementation("io.ktor:ktor-server-content-negotiation-jvm")
@@ -44,8 +44,12 @@ configurations.configureEach {
             requested.group == "com.fasterxml.jackson.dataformat" ||
             requested.group == "com.fasterxml.jackson.module"
         ) {
-            useVersion("2.18.9")
+            useVersion("2.18.11")
             because("keep Jackson modules on a version containing current security fixes")
+        }
+        if (requested.group == "com.google.guava" && requested.name == "guava") {
+            useVersion("33.7.2-jre")
+            because("google-genai brings an older Guava with a known denial-of-service fix pending")
         }
     }
 }
