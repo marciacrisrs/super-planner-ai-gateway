@@ -150,6 +150,27 @@ class GatewayInstrumentedTest {
     }
 
     @Test
+    fun `default security enforces credentials even when ENVIRONMENT says test`() = testApplication {
+        // CI runs with ENVIRONMENT=test; the default must still require the key.
+        val ai = RecordingAi(SUCCESSFUL_GENERATE_RESPONSE)
+        application {
+            module(
+                GatewayDependencies(
+                    aiTextGenerator = ai,
+                    security = GatewaySecurity(expectedApiKey = "integration-secret"),
+                )
+            )
+        }
+
+        val missing = client.post("/v1/ai/generate") {
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("{\"prompt\":\"hello\"}")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, missing.status)
+        assertFalse(ai.wasCalled)
+    }
+
+    @Test
     fun `production security applies rate limit to authenticated provider calls`() = testApplication {
         val ai = RecordingAi(SUCCESSFUL_GENERATE_RESPONSE)
         val limiter = RateLimiter(maxRequests = 1, windowMillis = 60_000)
