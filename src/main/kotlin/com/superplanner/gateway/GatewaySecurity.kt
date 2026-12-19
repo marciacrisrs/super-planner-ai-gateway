@@ -3,10 +3,13 @@ package com.superplanner.gateway
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
+import java.security.MessageDigest
 
 class GatewaySecurity(
     private val expectedApiKey: String = System.getenv("GATEWAY_API_KEY")?.trim().orEmpty(),
-    private val environment: String = System.getenv("ENVIRONMENT")?.trim()?.lowercase() ?: "production",
+    // Only tests pass "test" here. Production never reads the bypass from an
+    // environment variable, so a misconfigured ENVIRONMENT cannot turn auth off.
+    private val environment: String = "production",
     private val rateLimiter: RateLimiter = RateLimiter(),
 ) {
     suspend fun requireAccess(call: ApplicationCall): Boolean {
@@ -50,11 +53,12 @@ class GatewaySecurity(
             call.request.headers["X-Request-Id"]?.takeIf { it.isNotBlank() }
                 ?: java.util.UUID.randomUUID().toString()
 
-        private fun constantTimeEquals(a: String, b: String): Boolean {
-            if (a.length != b.length) return false
-            var result = 0
-            for (i in a.indices) result = result or (a[i].code xor b[i].code)
-            return result == 0
+        // Compares SHA-256 digests so neither the content nor the length of the key leaks through timing.
+        private fun constantTimeEquals(a: String, b: String): Boolean = MessageDigest.isEqual(sha256(a), sha256(b))
+
+        private fun sha256(value: String): ByteArray {
+            val digest = MessageDigest.getInstance("SHA-256")
+            return digest.digest(value.toByteArray(Charsets.UTF_8))
         }
     }
 }
