@@ -25,6 +25,17 @@ jobs:
       - name: Build container image
         run: docker build --network=host --pull --tag super-planner-ai-gateway:${{ github.sha }} .
 
+      # The gating scan below writes SARIF only, so a failure shows no detail
+      # in the log. Print the same findings as a table first.
+      - name: Show HIGH and CRITICAL findings
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: super-planner-ai-gateway:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+
       - name: Scan container image with Trivy
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
         with:
